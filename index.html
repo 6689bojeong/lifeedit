@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LifeEdit AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.08);
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #475569;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; font-family: 'Pretendard', sans-serif; }
+
+  .phone-shell {
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    margin: 0 auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  /* SCREENS */
+  .screens { flex: 1; overflow: hidden; position: relative; }
+  .screen {
+    position: absolute; inset: 0;
+    overflow-y: auto; overflow-x: hidden;
+    opacity: 0; pointer-events: none;
+    transform: translateX(30px);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    padding-bottom: 90px;
+  }
+  .screen.active {
+    opacity: 1; pointer-events: all; transform: translateX(0);
+  }
+
+  /* TAB BAR */
+  .tab-bar {
+    display: flex;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 0 20px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 100;
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    font-size: 10px; color: var(--text3);
+    cursor: pointer; padding: 6px 0;
+    transition: color 0.2s;
+  }
+  .tab.active { color: var(--accent2); }
+  .tab svg { width: 22px; height: 22px; }
+
+  /* COMMON */
+  .section-title {
+    font-size: 12px; font-weight: 600;
+    color: var(--text3); text-transform: uppercase;
+    letter-spacing: 1px; padding: 20px 20px 10px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 0 16px 12px;
+    padding: 18px;
+  }
+  .card-title {
+    font-size: 12px; color: var(--text3);
+    font-weight: 500; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .badge {
+    font-size: 10px; padding: 3px 8px;
+    border-radius: 20px; font-weight: 600;
+  }
+  .badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+  .badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+  .badge-amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .badge-accent { background: rgba(99,102,241,0.15); color: var(--accent2); }
+
+  .btn {
+    width: 100%; padding: 15px;
+    border-radius: var(--radius-sm); border: none;
+    font-family: 'Pretendard', sans-serif;
+    font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:active { transform: scale(0.98); background: #4f46e5; }
+  .btn-secondary { background: var(--surface2); color: var(--text); }
+
+  /* =================== ONBOARDING =================== */
+  #screen-onboarding {
+    display: flex; flex-direction: column;
+    justify-content: center; min-height: 100%;
+    padding: 40px 24px 100px;
+  }
+  .onboard-logo {
+    font-size: 32px; font-weight: 700; color: var(--text);
+    margin-bottom: 8px;
+  }
+  .onboard-logo span { color: var(--accent2); }
+  .onboard-sub { font-size: 15px; color: var(--text2); margin-bottom: 48px; line-height: 1.6; }
+
+  .input-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; font-weight: 500; }
+  .input-field {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 16px; font-size: 15px; color: var(--text);
+    font-family: 'Pretendard', sans-serif; margin-bottom: 20px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .chip {
+    padding: 8px 16px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface2);
+    font-size: 13px; color: var(--text2); cursor: pointer;
+    transition: all 0.2s; font-family: 'Pretendard', sans-serif;
+  }
+  .chip.selected { border-color: var(--accent); background: rgba(99,102,241,0.15); color: var(--accent2); }
+
+  /* =================== HOME =================== */
+  .home-header {
+    padding: 20px 20px 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .home-greeting { font-size: 22px; font-weight: 700; color: var(--text); }
+  .home-date { font-size: 13px; color: var(--text3); margin-top: 4px; }
+  .gps-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 11px; color: var(--green); font-weight: 600;
+  }
+  .gps-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* 재무 카드 */
+  .finance-big {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: var(--radius); margin: 16px 16px 12px;
+    padding: 20px;
+  }
+  .finance-label { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+  .finance-amount { font-size: 32px; font-weight: 700; color: #fff; margin-bottom: 16px; }
+  .finance-row { display: flex; justify-content: space-between; }
+  .finance-item { text-align: center; }
+  .finance-item-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+  .finance-item-val { font-size: 15px; font-weight: 600; color: #fff; }
+
+  /* 카테고리 바 */
+  .cat-bars { display: flex; flex-direction: column; gap: 10px; }
+  .cat-row { display: flex; align-items: center; gap: 10px; }
+  .cat-name { font-size: 13px; color: var(--text2); width: 80px; flex-shrink: 0; }
+  .cat-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .cat-amount { font-size: 12px; color: var(--text3); width: 65px; text-align: right; flex-shrink: 0; }
+
+  /* 건강 */
+  .health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .health-item {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 14px; border: 1px solid var(--border);
+  }
+  .health-icon { font-size: 20px; margin-bottom: 8px; }
+  .health-val { font-size: 20px; font-weight: 700; color: var(--text); }
+  .health-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* GPS 히스토리 */
+  .gps-timeline { display: flex; flex-direction: column; gap: 0; }
+  .gps-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; position: relative; }
+  .gps-item:not(:last-child)::after {
+    content: ''; position: absolute;
+    left: 15px; top: 30px; bottom: -10px;
+    width: 1px; background: var(--border);
+  }
+  .gps-dot-wrap { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .gps-info { flex: 1; }
+  .gps-place { font-size: 14px; font-weight: 600; color: var(--text); }
+  .gps-time { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .gps-duration { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+  /* 거래내역 */
+  .tx-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .tx-cat { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .tx-amount { font-size: 15px; font-weight: 600; }
+  .tx-amount.out { color: var(--red); }
+  .tx-amount.in { color: var(--green); }
+
+  /* =================== SIMULATION =================== */
+  .sim-header { padding: 20px 20px 0; }
+  .sim-title { font-size: 22px; font-weight: 700; color: var(--text); }
+  .sim-sub { font-size: 14px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+
+  .choice-cards { display: flex; gap: 10px; margin: 0 16px 12px; }
+  .choice-card {
+    flex: 1; background: var(--surface2); border: 2px solid var(--border);
+    border-radius: var(--radius); padding: 16px; cursor: pointer;
+    transition: all 0.2s; text-align: center;
+  }
+  .choice-card.selected { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+  .choice-card-icon { font-size: 28px; margin-bottom: 8px; }
+  .choice-card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .choice-card-desc { font-size: 11px; color: var(--text2); line-height: 1.4; }
+
+  /* AI 결과 */
+  .ai-result-box {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(129,140,248,0.05) 100%);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .ai-result-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .ai-avatar { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .ai-name { font-size: 13px; font-weight: 600; color: var(--accent2); }
+  .ai-result-text { font-size: 14px; color: var(--text); line-height: 1.7; }
+
+  /* 비교표 */
+  .compare-table { width: 100%; border-collapse: collapse; }
+  .compare-table th {
+    font-size: 12px; color: var(--text3); font-weight: 500;
+    padding: 8px 0; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  .compare-table th:not(:first-child) { text-align: center; }
+  .compare-table td { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: var(--text2); }
+  .compare-table td:not(:first-child) { text-align: center; font-weight: 600; }
+  .val-good { color: var(--green); }
+  .val-bad { color: var(--red); }
+  .val-warn { color: var(--amber); }
+  .val-neu { color: var(--text3); }
+
+  /* 로딩 */
+  .loading-box {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 40px 20px; gap: 16px;
+  }
+  .loading-spinner {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: var(--text2); text-align: center; line-height: 1.6; }
+
+  /* action plan */
+  .action-item {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .action-item:last-child { border-bottom: none; }
+  .action-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .action-text { font-size: 13px; color: var(--text); line-height: 1.6; flex: 1; }
+  .action-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .action-btn-sm {
+    font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    border: none; cursor: pointer; font-family: 'Pretendard', sans-serif; font-weight: 600;
+  }
+  .action-btn-sm.pri { background: var(--accent); color: #fff; }
+  .action-btn-sm.sec { background: var(--surface2); color: var(--text2); }
+
+  /* =================== CHAT =================== */
+  .chat-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chat-avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .chat-name { font-size: 16px; font-weight: 700; color: var(--text); }
+  .chat-status { font-size: 12px; color: var(--green); }
+
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 80%; }
+  .msg.user { align-self: flex-end; }
+  .msg.ai { align-self: flex-start; }
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 18px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .msg.user .msg-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai .msg-bubble { background: var(--surface2); color: var(--text); border-bottom-left-radius: 4px; border: 1px solid var(--border); }
+  .msg-time { font-size: 10px; color: var(--text3); margin-top: 4px; text-align: right; }
+  .msg.ai .msg-time { text-align: left; }
+
+  .chat-input-wrap {
+    padding: 12px 16px 20px; border-top: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: flex-end;
+    background: var(--bg);
+  }
+  .chat-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 22px; padding: 12px 16px;
+    font-size: 14px; color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    outline: none; resize: none; max-height: 100px;
+    line-height: 1.4;
+  }
+  .chat-send {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--accent); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  .chat-send:active { transform: scale(0.92); }
+
+  /* =================== PROFILE =================== */
+  .profile-header { padding: 24px 20px 0; }
+  .profile-avatar-wrap { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .profile-avatar { width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, var(--accent), #a78bfa); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #fff; }
+  .profile-name { font-size: 22px; font-weight: 700; color: var(--text); }
+  .profile-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  .plan-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    border: 1px solid rgba(99,102,241,0.4);
+    border-radius: var(--radius); padding: 20px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .plan-name { font-size: 13px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+  .plan-type { font-size: 20px; font-weight: 700; color: #fff; }
+  .plan-features { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 6px; line-height: 1.6; }
+
+  .setting-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+  }
+  .setting-label { font-size: 15px; color: var(--text); }
+  .setting-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .toggle { width: 46px; height: 26px; border-radius: 13px; background: var(--accent); position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle::after { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 11px; background: #fff; top: 2px; right: 2px; transition: right 0.2s; }
+  .toggle.off { background: var(--surface2); }
+  .toggle.off::after { right: auto; left: 2px; }
+
+  /* 타이핑 인디케이터 */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 12px 16px; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: bounce 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  .hidden { display: none !important; }
+
+  /* =================== PSS 검사 =================== */
+  .pss-modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 200; display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .pss-modal-overlay.open { opacity: 1; pointer-events: all; }
+  .pss-modal {
+    background: var(--surface); border-radius: 24px 24px 0 0;
+    width: 100%; max-height: 90dvh; overflow-y: auto;
+    padding: 24px 20px 40px;
+    transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  .pss-modal-overlay.open .pss-modal { transform: translateY(0); }
+  .pss-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 20px; }
+  .pss-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .pss-sub { font-size: 13px; color: var(--text2); line-height: 1.5; margin-bottom: 20px; }
+  .pss-progress-bar { height: 4px; background: var(--surface2); border-radius: 2px; margin-bottom: 24px; overflow: hidden; }
+  .pss-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
+  .pss-q-num { font-size: 11px; color: var(--text3); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .pss-q-text { font-size: 15px; color: var(--text); line-height: 1.6; margin-bottom: 24px; font-weight: 500; }
+  .pss-options { display: flex; flex-direction: column; gap: 10px; }
+  .pss-opt {
+    padding: 14px 18px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: var(--surface2);
+    font-size: 14px; color: var(--text2); cursor: pointer;
+    transition: all 0.2s; font-family: 'Pretendard', sans-serif; text-align: left;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .pss-opt:hover { border-color: var(--accent); color: var(--text); }
+  .pss-opt.selected { border-color: var(--accent); background: rgba(99,102,241,0.15); color: var(--accent2); }
+  .pss-opt-badge { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .pss-opt.selected .pss-opt-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pss-nav { display: flex; gap: 10px; margin-top: 24px; }
+  .pss-result { text-align: center; padding: 20px 0; }
+  .pss-score-ring { width: 120px; height: 120px; margin: 0 auto 20px; position: relative; }
+  .pss-score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pss-score-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .pss-score-val { font-size: 28px; font-weight: 700; color: var(--text); }
+  .pss-score-max { font-size: 12px; color: var(--text3); }
+  .pss-result-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .pss-result-desc { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 20px; }
+  .pss-level-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .pss-level-seg { flex: 1; }
+  .pss-level-marker { position: relative; margin-bottom: 20px; }
+  .pss-level-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); }
+
+  /* =================== CALENDAR =================== */
+  .cal-header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 20px 12px;
+  }
+  .cal-month-title { font-size: 20px; font-weight: 700; color: var(--text); }
+  .cal-nav-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .cal-nav-btn:hover { background: var(--accent); }
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; padding: 0 12px; gap: 2px; }
+  .cal-weekday { font-size: 11px; font-weight: 600; color: var(--text3); padding: 6px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); padding: 4px 12px 12px; gap: 2px; }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding-top: 6px;
+    border-radius: 10px; cursor: pointer; transition: background 0.2s; position: relative;
+  }
+  .cal-cell:hover { background: var(--surface2); }
+  .cal-cell.today { background: var(--accent) !important; }
+  .cal-cell.today .cal-day { color: #fff; font-weight: 700; }
+  .cal-cell.other-month .cal-day { color: var(--text3); opacity: 0.4; }
+  .cal-cell.has-event::after {
+    content: ''; position: absolute; bottom: 4px;
+    width: 4px; height: 4px; border-radius: 50%; background: var(--accent2);
+  }
+  .cal-cell.today.has-event::after { background: rgba(255,255,255,0.8); }
+  .cal-day { font-size: 13px; color: var(--text2); }
+  .cal-events-section { padding: 0 16px 12px; }
+  .cal-event-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .cal-event-item:last-child { border-bottom: none; }
+  .cal-event-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .cal-event-info { flex: 1; }
+  .cal-event-title { font-size: 14px; color: var(--text); font-weight: 500; }
+  .cal-event-time { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .cal-selected-date { font-size: 14px; font-weight: 600; color: var(--accent2); padding: 12px 16px 8px; }
+
+  /* 스트레스 카드 클릭 스타일 */
+  .health-item.clickable { cursor: pointer; transition: all 0.2s; }
+  .health-item.clickable:hover { border-color: var(--accent); }
+  .health-item.clickable:active { transform: scale(0.97); }
+  .pss-tap-hint { font-size: 9px; color: var(--accent2); margin-top: 2px; }
+
+  /* PIN 입력 */
+  .pin-input {
+    flex: 1; width: 56px; height: 56px;
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 12px; text-align: center;
+    font-size: 20px; font-weight: 700; color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    outline: none; transition: border-color 0.2s;
+  }
+  .pin-input:focus { border-color: var(--accent); }
+  .pin-input.error { border-color: var(--red); animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+</style>
+</head>
+<body>
+<div class="phone-shell">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <span style="display:flex;gap:5px;align-items:center;">
+      <svg width="15" height="11" viewBox="0 0 15 11"><rect x="0" y="3" width="2.5" height="8" rx="1" fill="currentColor" opacity="0.4"/><rect x="3.5" y="2" width="2.5" height="9" rx="1" fill="currentColor" opacity="0.6"/><rect x="7" y="0.5" width="2.5" height="10.5" rx="1" fill="currentColor" opacity="0.8"/><rect x="10.5" y="0" width="2.5" height="11" rx="1" fill="currentColor"/></svg>
+      <svg width="16" height="12" viewBox="0 0 24 12"><rect x="0" y="1" width="20" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/><rect x="1.5" y="2.5" width="14" height="7" rx="1" fill="currentColor"/><rect x="21" y="3.5" width="3" height="5" rx="1" fill="currentColor" opacity="0.6"/></svg>
+    </span>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screens" id="screens">
+
+    <!-- ===== AUTH (로그인 / 회원가입) ===== -->
+    <div class="screen" id="screen-onboarding" style="padding-bottom:20px;">
+      <div style="min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:40px 24px 40px;">
+
+        <div style="margin-bottom:40px;">
+          <div class="onboard-logo">LifeEdit <span>AI</span></div>
+          <div class="onboard-sub">실제 삶 데이터로<br>더 나은 선택을 시뮬레이션해요</div>
+        </div>
+
+        <!-- 탭 전환 -->
+        <div style="display:flex;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:28px;">
+          <button id="auth-tab-login" onclick="switchAuthTab('login')" style="flex:1;padding:10px;border:none;border-radius:9px;font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;background:var(--accent);color:#fff;">로그인</button>
+          <button id="auth-tab-signup" onclick="switchAuthTab('signup')" style="flex:1;padding:10px;border:none;border-radius:9px;font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;background:transparent;color:var(--text3);">회원가입</button>
+        </div>
+
+        <!-- 로그인 폼 -->
+        <div id="auth-login-form">
+          <div class="input-label">닉네임</div>
+          <input class="input-field" id="login-name" type="text" placeholder="닉네임 입력">
+          <div class="input-label">PIN 4자리</div>
+          <div style="display:flex;gap:12px;margin-bottom:24px;justify-content:center;" id="login-pin-wrap">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          </div>
+          <div id="login-error" style="font-size:13px;color:var(--red);text-align:center;margin-bottom:12px;min-height:18px;"></div>
+          <button class="btn btn-primary" onclick="doLogin()">로그인 →</button>
+        </div>
+
+        <!-- 회원가입 폼 -->
+        <div id="auth-signup-form" style="display:none;">
+          <div class="input-label">닉네임</div>
+          <input class="input-field" id="signup-name" type="text" placeholder="예: 지수">
+          <div class="input-label">PIN 4자리 설정</div>
+          <div style="display:flex;gap:12px;margin-bottom:8px;justify-content:center;" id="signup-pin-wrap">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          </div>
+          <div class="input-label" style="margin-top:16px;">PIN 확인</div>
+          <div style="display:flex;gap:12px;margin-bottom:8px;justify-content:center;" id="signup-pin-confirm-wrap">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+          </div>
+          <div id="signup-error" style="font-size:13px;color:var(--red);text-align:center;margin-bottom:12px;min-height:18px;"></div>
+          <button class="btn btn-primary" onclick="doSignup()">계정 만들기 →</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== HOME ===== -->
+    <div class="screen" id="screen-home">
+      <div class="home-header">
+        <div>
+          <div class="home-greeting" id="greeting-name">안녕하세요, 지수님 👋</div>
+          <div class="home-date">2025년 11월 · 데이터 분석 완료</div>
+        </div>
+        <div class="gps-pill">
+          <div class="gps-dot"></div>
+          충북대
+        </div>
+      </div>
+
+      <!-- 재무 요약 -->
+      <div class="finance-big">
+        <div class="finance-label">11월 여유 자금</div>
+        <div class="finance-amount" style="color:#f87171;">-360,200원</div>
+        <div class="finance-row">
+          <div class="finance-item">
+            <div class="finance-item-label">총 수입</div>
+            <div class="finance-item-val" style="color:#34d399;">+742,900원</div>
+          </div>
+          <div class="finance-item">
+            <div class="finance-item-label">총 지출</div>
+            <div class="finance-item-val" style="color:#f87171;">-1,103,100원</div>
+          </div>
+          <div class="finance-item">
+            <div class="finance-item-label">저축률</div>
+            <div class="finance-item-val" style="color:#fbbf24;">-48%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 카테고리별 지출 -->
+      <div class="card">
+        <div class="card-title">
+          카테고리별 지출
+          <span class="badge badge-accent">토스 연동</span>
+        </div>
+        <div class="cat-bars">
+          <div class="cat-row">
+            <span class="cat-name">문화/여가</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:100%;background:#f87171;"></div></div>
+            <span class="cat-amount">508,400원</span>
+          </div>
+          <div class="cat-row">
+            <span class="cat-name">식비(배달)</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:56%;background:#fbbf24;"></div></div>
+            <span class="cat-amount">188,400원</span>
+          </div>
+          <div class="cat-row">
+            <span class="cat-name">교통</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:18%;background:#818cf8;"></div></div>
+            <span class="cat-amount">66,770원</span>
+          </div>
+          <div class="cat-row">
+            <span class="cat-name">뷰티</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:14%;background:#f472b6;"></div></div>
+            <span class="cat-amount">45,800원</span>
+          </div>
+          <div class="cat-row">
+            <span class="cat-name">학식</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:13%;background:#34d399;"></div></div>
+            <span class="cat-amount">46,700원</span>
+          </div>
+          <div class="cat-row">
+            <span class="cat-name">기타</span>
+            <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:18%;background:#475569;"></div></div>
+            <span class="cat-amount">약 247,030원</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 건강 데이터 -->
+      <div class="card">
+        <div class="card-title">
+          건강 & 활동
+          <span class="badge badge-amber">입력값</span>
+        </div>
+        <div class="health-grid">
+          <div class="health-item">
+            <div class="health-icon">😴</div>
+            <div class="health-val">5.7h</div>
+            <div class="health-label">평균 수면 <span style="color:var(--red);">부족</span></div>
+          </div>
+          <div class="health-item">
+            <div class="health-icon">🏃</div>
+            <div class="health-val">3/4일</div>
+            <div class="health-label">이번 주 운동</div>
+          </div>
+          <div class="health-item clickable" id="stress-card" onclick="openPSS()">
+            <div class="health-icon">😤</div>
+            <div class="health-val" id="stress-display">측정 필요</div>
+            <div class="health-label" id="stress-label">스트레스 PSS</div>
+            <div class="pss-tap-hint">탭하여 검사 →</div>
+          </div>
+          <div class="health-item">
+            <div class="health-icon">🚌</div>
+            <div class="health-val">2.3h</div>
+            <div class="health-label">일 평균 통근</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GPS 이동 기록 -->
+      <div class="card">
+        <div class="card-title">
+          오늘 이동 기록
+          <span class="badge badge-green">GPS 자동수집</span>
+        </div>
+        <div class="gps-timeline">
+          <div class="gps-item">
+            <div class="gps-dot-wrap" style="background:rgba(52,211,153,0.15);">🏠</div>
+            <div class="gps-info">
+              <div class="gps-place">집 (수곡동)</div>
+              <div class="gps-time">07:30 출발</div>
+            </div>
+          </div>
+          <div class="gps-item">
+            <div class="gps-dot-wrap" style="background:rgba(99,102,241,0.15);">🏫</div>
+            <div class="gps-info">
+              <div class="gps-place">충북대학교</div>
+              <div class="gps-time">08:50 도착</div>
+              <div class="gps-duration">이동 시간 80분</div>
+            </div>
+          </div>
+          <div class="gps-item">
+            <div class="gps-dot-wrap" style="background:rgba(251,191,36,0.15);">🍔</div>
+            <div class="gps-info">
+              <div class="gps-place">버거킹 충북대점</div>
+              <div class="gps-time">12:30 · 20분 체류</div>
+            </div>
+          </div>
+          <div class="gps-item">
+            <div class="gps-dot-wrap" style="background:rgba(248,113,113,0.15);">📚</div>
+            <div class="gps-info">
+              <div class="gps-place">도서관</div>
+              <div class="gps-time">14:00 · 3시간 체류</div>
+              <div class="gps-duration">자격증 공부 (65% 완료)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 최근 거래내역 -->
+      <div class="card">
+        <div class="card-title">
+          최근 거래내역
+          <span class="badge badge-accent">토스 연동</span>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(248,113,113,0.1);">🎟️</div>
+          <div class="tx-info">
+            <div class="tx-name">놀유니버스 티켓</div>
+            <div class="tx-cat">문화/여가 · 11.24</div>
+          </div>
+          <div class="tx-amount out">-337,700원</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(52,211,153,0.1);">💰</div>
+          <div class="tx-info">
+            <div class="tx-name">국가근로 10월</div>
+            <div class="tx-cat">수입 · 11.10</div>
+          </div>
+          <div class="tx-amount in">+372,900원</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(251,191,36,0.1);">🛵</div>
+          <div class="tx-info">
+            <div class="tx-name">요기요</div>
+            <div class="tx-cat">식비(배달) · 11.26</div>
+          </div>
+          <div class="tx-amount out">-71,400원</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(99,102,241,0.1);">🚄</div>
+          <div class="tx-info">
+            <div class="tx-name">SR (SRT 기차)</div>
+            <div class="tx-cat">교통 · 11.24</div>
+          </div>
+          <div class="tx-amount out">-25,300원</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(244,114,182,0.1);">💄</div>
+          <div class="tx-info">
+            <div class="tx-name">올리브영 온라인몰</div>
+            <div class="tx-cat">뷰티/미용 · 11.16</div>
+          </div>
+          <div class="tx-amount out">-27,300원</div>
+        </div>
+      </div>
+
+      <div style="height:8px;"></div>
+    </div>
+
+    <!-- ===== SIMULATION ===== -->
+    <div class="screen" id="screen-sim">
+      <div class="sim-header">
+        <div class="sim-title">AI 시뮬레이션</div>
+        <div class="sim-sub">내 데이터를 기반으로<br>선택의 미래를 비교해드릴게요</div>
+      </div>
+
+      <div class="section-title">어떤 선택을 시뮬레이션할까요?</div>
+
+      <!-- 주제 선택 -->
+      <div id="sim-topic-list" style="display:flex;flex-direction:column;gap:8px;margin:0 16px 14px;"></div>
+
+      <!-- 선택된 VS 카드 -->
+      <div id="sim-vs-card" style="margin:0 16px 14px;display:none;">
+        <div style="display:flex;align-items:center;gap:0;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);">
+          <div id="vs-label-a" style="flex:1;padding:16px 12px;background:rgba(99,102,241,0.12);text-align:center;">
+            <div style="font-size:10px;font-weight:700;color:var(--accent2);letter-spacing:1px;margin-bottom:6px;">선택 A</div>
+            <div id="vs-text-a" style="font-size:14px;font-weight:700;color:var(--text);"></div>
+          </div>
+          <div style="padding:0 10px;font-size:13px;font-weight:800;color:var(--text3);background:var(--surface);align-self:stretch;display:flex;align-items:center;">VS</div>
+          <div id="vs-label-b" style="flex:1;padding:16px 12px;background:rgba(248,113,113,0.08);text-align:center;">
+            <div style="font-size:10px;font-weight:700;color:var(--red);letter-spacing:1px;margin-bottom:6px;">선택 B</div>
+            <div id="vs-text-b" style="font-size:14px;font-weight:700;color:var(--text);"></div>
+          </div>
+        </div>
+        <button onclick="resetSimTopic()" style="margin-top:8px;width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:12px;font-family:'Pretendard',sans-serif;cursor:pointer;">← 다른 주제 선택</button>
+      </div>
+
+      <!-- 직접 입력 (custom 선택 시) -->
+      <div id="sim-custom-wrap" style="display:none;margin:0 16px 14px;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input id="custom-a" class="input-field" type="text" placeholder="선택 A (예: 자취 시작)" style="margin-bottom:0;font-size:13px;padding:10px 12px;flex:1;">
+          <div style="font-size:13px;font-weight:800;color:var(--text3);">VS</div>
+          <input id="custom-b" class="input-field" type="text" placeholder="선택 B (예: 기숙사 유지)" style="margin-bottom:0;font-size:13px;padding:10px 12px;flex:1;">
+        </div>
+      </div>
+
+      <div style="padding:0 16px 12px;">
+        <button class="btn btn-primary" onclick="runSimulation()">
+          🔮 AI 시뮬레이션 실행
+        </button>
+      </div>
+
+      <!-- 로딩 -->
+      <div id="sim-loading" class="hidden">
+        <div class="loading-box">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">토스 데이터 + GPS 패턴 + 건강 지수를<br>종합 분석 중이에요...</div>
+        </div>
+      </div>
+
+      <!-- 결과 -->
+      <div id="sim-result" class="hidden">
+        <div class="ai-result-box">
+          <div class="ai-result-header">
+            <div class="ai-avatar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            </div>
+            <div class="ai-name">LifeEdit AI 분석</div>
+          </div>
+          <div class="ai-result-text" id="ai-result-text"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">선택에 따른 미래 변화</div>
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>항목</th>
+                <th>그만두기 ✋</th>
+                <th>유지 💼</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>월 수입</td><td class="val-bad">-40만원</td><td class="val-neu">변동없음</td></tr>
+              <tr><td>주말 시간</td><td class="val-good">+14시간</td><td class="val-bad">여가 부족</td></tr>
+              <tr><td>자격증</td><td class="val-good">2달 단축</td><td class="val-warn">지연 위험</td></tr>
+              <tr><td>수면</td><td class="val-good">+1.2시간</td><td class="val-bad">현재 유지</td></tr>
+              <tr><td>스트레스</td><td class="val-good">13→7점</td><td class="val-bad">번아웃 위험</td></tr>
+              <tr><td>여유자금</td><td class="val-warn">50만→10만</td><td class="val-warn">현재 적자</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-title">추천 실행 플랜</div>
+        <div class="card">
+          <div class="action-item">
+            <div class="action-num">1</div>
+            <div style="flex:1;">
+              <div class="action-text">주말 알바 시간대에 '정처기 모의고사 풀이' 일정 세팅하기</div>
+              <div class="action-btns">
+                <button class="action-btn-sm pri">목표 저장</button>
+                <button class="action-btn-sm sec">알림 켜기</button>
+              </div>
+            </div>
+          </div>
+          <div class="action-item">
+            <div class="action-num">2</div>
+            <div style="flex:1;">
+              <div class="action-text">일 식비 상한 2만원 알림 설정 → 배달 지출 50% 감소 목표</div>
+              <div class="action-btns">
+                <button class="action-btn-sm pri">알림 설정</button>
+                <button class="action-btn-sm sec">나중에</button>
+              </div>
+            </div>
+          </div>
+          <div class="action-item">
+            <div class="action-num">3</div>
+            <div class="action-text">문화/여가 월 예산 5만원 설정 (이번달 50만원 → 조정 필요)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CALENDAR ===== -->
+    <div class="screen" id="screen-calendar">
+      <div class="cal-header-row">
+        <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+        <div class="cal-month-title" id="cal-month-label">2025년 11월</div>
+        <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+      </div>
+
+      <!-- 구글 캘린더 연동 배너 -->
+      <div id="cal-connect-banner" style="margin:0 16px 12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:22px;">📅</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;color:var(--amber);">구글 캘린더 미연동</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">연동하면 일정이 자동으로 표시돼요</div>
+        </div>
+        <button onclick="connectCalendar()" style="font-size:11px;font-weight:700;color:#fff;background:var(--accent);border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:'Pretendard',sans-serif;">연동하기</button>
+      </div>
+      <div id="cal-connected-banner" style="display:none;margin:0 16px 12px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:var(--radius);padding:12px 16px;display:none;align-items:center;gap:10px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0;"></div>
+        <div style="font-size:13px;color:var(--green);font-weight:600;">구글 캘린더 연동됨</div>
+        <div style="font-size:11px;color:var(--text3);margin-left:auto;"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="640e0d1711240309050d084a070b09">[email&#160;protected]</a></div>
+      </div>
+
+      <!-- 요일 헤더 -->
+      <div class="cal-weekdays">
+        <div class="cal-weekday" style="color:#f87171;">일</div>
+        <div class="cal-weekday">월</div>
+        <div class="cal-weekday">화</div>
+        <div class="cal-weekday">수</div>
+        <div class="cal-weekday">목</div>
+        <div class="cal-weekday">금</div>
+        <div class="cal-weekday" style="color:#818cf8;">토</div>
+      </div>
+
+      <!-- 달력 그리드 -->
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <!-- 선택된 날짜 일정 -->
+      <div class="cal-selected-date" id="cal-selected-label">오늘의 일정</div>
+      <div class="card" style="padding:14px 18px;" id="cal-events-card">
+        <div id="cal-events-list"></div>
+      </div>
+    </div>
+
+    <!-- ===== CHAT ===== -->
+    <div class="screen" id="screen-chat" style="display:flex;flex-direction:column;padding-bottom:0;">
+      <div class="chat-header">
+        <div class="chat-avatar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </div>
+        <div>
+          <div class="chat-name">LifeEdit AI</div>
+          <div class="chat-status">● 온라인</div>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg ai">
+          <div class="msg-bubble">안녕하세요! 저는 지수님의 실제 토스 데이터와 생활 패턴을 알고 있어요 📊<br><br>이번 달 지출이 수입보다 36만원 많았는데, 궁금한 점이나 고민 있으면 편하게 물어보세요!</div>
+          <div class="msg-time">지금</div>
+        </div>
+      </div>
+
+      <div class="chat-input-wrap">
+        <textarea class="chat-input" id="chat-input" placeholder="메시지 입력..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="chat-send" onclick="sendMessage()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE ===== -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-header">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="profile-avatar-text">지</div>
+          <div>
+            <div class="profile-name" id="profile-name-text">김지수</div>
+            <div class="profile-sub">충북대학교 · 국가근로장학생</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <div class="plan-name">현재 플랜</div>
+          <div class="plan-type">PRO ✨</div>
+          <div class="plan-features">무제한 시뮬레이션<br>토스 자동 연동<br>GPS 패턴 분석</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:24px;font-weight:700;color:#fff;">9,900</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);">원/월</div>
+        </div>
+      </div>
+
+      <div class="section-title">연동 현황</div>
+      <div class="card" style="padding:14px 18px;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(52,211,153,0.1);display:flex;align-items:center;justify-content:center;">💳</div>
+            <div style="flex:1;"><div style="font-size:14px;color:var(--text);">토스 금융데이터</div><div style="font-size:12px;color:var(--text3);">11월 67건 거래 연동됨</div></div>
+            <span class="badge badge-green">연동됨</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(52,211,153,0.1);display:flex;align-items:center;justify-content:center;">📍</div>
+            <div style="flex:1;"><div style="font-size:14px;color:var(--text);">GPS 위치 수집</div><div style="font-size:12px;color:var(--text3);">10분마다 자동 저장 중</div></div>
+            <span class="badge badge-green">활성</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(251,191,36,0.1);display:flex;align-items:center;justify-content:center;">📅</div>
+            <div style="flex:1;"><div style="font-size:14px;color:var(--text);">구글 캘린더</div><div style="font-size:12px;color:var(--text3);">연동 필요</div></div>
+            <span class="badge badge-amber">미연동</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(99,102,241,0.1);display:flex;align-items:center;justify-content:center;">⌚</div>
+            <div style="flex:1;"><div style="font-size:14px;color:var(--text);">갤럭시워치</div><div style="font-size:12px;color:var(--text3);">수면·심박수 연동 필요</div></div>
+            <span class="badge badge-amber">미연동</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">설정</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin:0 16px 12px;overflow:hidden;">
+        <div class="setting-item">
+          <div><div class="setting-label">AI 분석 알림</div><div class="setting-sub">매일 오전 9시 리포트</div></div>
+          <div class="toggle"></div>
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">지출 초과 알림</div><div class="setting-sub">카테고리 예산 초과 시</div></div>
+          <div class="toggle"></div>
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">GPS 수집</div><div class="setting-sub">10분 간격 백그라운드</div></div>
+          <div class="toggle"></div>
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">개인정보 익명화</div><div class="setting-sub">AI 학습 데이터 제공</div></div>
+          <div class="toggle off"></div>
+        </div>
+      </div>
+      <div style="height:16px;"></div>
+      <div style="padding:0 16px 16px;">
+        <button onclick="doLogout()" style="width:100%;padding:15px;border-radius:var(--radius-sm);border:1.5px solid rgba(248,113,113,0.3);background:rgba(248,113,113,0.08);color:var(--red);font-family:'Pretendard',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.2s;">
+          로그아웃
+        </button>
+      </div>
+      <div style="padding:0 16px 16px;">
+        <button onclick="confirmDeleteAccount()" style="width:100%;padding:15px;border-radius:var(--radius-sm);border:1.5px solid transparent;background:transparent;color:var(--text3);font-family:'Pretendard',sans-serif;font-size:13px;font-weight:500;cursor:pointer;">
+          회원탈퇴
+        </button>
+      </div>
+      <div style="height:8px;"></div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- TAB BAR -->
+  <div class="tab-bar" id="tab-bar">
+    <div class="tab active" id="tab-home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12L12 3l9 9"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+      홈
+    </div>
+    <div class="tab" id="tab-calendar" onclick="switchTab('calendar')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      캘린더
+    </div>
+    <div class="tab" id="tab-sim" onclick="switchTab('sim')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      시뮬레이션
+    </div>
+    <div class="tab" id="tab-chat" onclick="switchTab('chat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      AI 상담
+    </div>
+    <div class="tab" id="tab-profile" onclick="switchTab('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      프로필
+    </div>
+  </div>
+
+</div><!-- /phone-shell -->
+
+<!-- 회원탈퇴 확인 모달 -->
+<div id="delete-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:999;align-items:flex-end;justify-content:center;">
+  <div style="background:var(--surface);border-radius:24px 24px 0 0;padding:28px 24px 40px;width:100%;max-width:430px;">
+    <div style="width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 24px;"></div>
+    <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px;">정말 탈퇴할까요?</div>
+    <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:24px;">탈퇴하면 계정 정보가 완전히 삭제되고<br>복구할 수 없어요.</div>
+    <div class="input-label">확인을 위해 PIN 4자리를 입력해주세요</div>
+    <div style="display:flex;gap:12px;margin-bottom:16px;justify-content:center;" id="delete-pin-wrap">
+      <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+      <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+      <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+      <input class="pin-input" type="password" maxlength="1" inputmode="numeric" pattern="[0-9]">
+    </div>
+    <div id="delete-error" style="font-size:13px;color:var(--red);text-align:center;margin-bottom:16px;min-height:18px;"></div>
+    <button onclick="doDeleteAccount()" style="width:100%;padding:15px;border-radius:var(--radius-sm);border:none;background:var(--red);color:#fff;font-family:'Pretendard',sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;">
+      탈퇴하기
+    </button>
+    <button onclick="closeDeleteModal()" style="width:100%;padding:15px;border-radius:var(--radius-sm);border:none;background:var(--surface2);color:var(--text2);font-family:'Pretendard',sans-serif;font-size:15px;font-weight:600;cursor:pointer;">
+      취소
+    </button>
+  </div>
+</div>
+<div class="pss-modal-overlay" id="pss-overlay" onclick="closePSSIfOutside(event)">
+  <div class="pss-modal">
+    <div class="pss-handle"></div>
+    <div id="pss-quiz-view">
+      <div class="pss-title">PSS 스트레스 검사</div>
+      <div class="pss-sub">지난 한 달 동안 어느 정도 느꼈는지 솔직하게 답해주세요 🧠</div>
+      <div class="pss-progress-bar"><div class="pss-progress-fill" id="pss-prog" style="width:10%;"></div></div>
+      <div class="pss-q-num" id="pss-q-num">문항 1 / 10</div>
+      <div class="pss-q-text" id="pss-q-text"></div>
+      <div class="pss-options" id="pss-opts"></div>
+      <div class="pss-nav">
+        <button class="btn btn-secondary" id="pss-prev-btn" onclick="pssNav(-1)" style="display:none;">이전</button>
+        <button class="btn btn-primary" id="pss-next-btn" onclick="pssNav(1)">다음</button>
+      </div>
+    </div>
+    <div id="pss-result-view" class="hidden pss-result">
+      <div class="pss-score-ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#1c1c28" stroke-width="10"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round"
+            id="pss-ring-arc" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1s ease;"/>
+        </svg>
+        <div class="pss-score-num">
+          <div class="pss-score-val" id="pss-final-score">0</div>
+          <div class="pss-score-max">/40점</div>
+        </div>
+      </div>
+      <div class="pss-result-title" id="pss-result-title">분석 중...</div>
+      <div class="pss-result-desc" id="pss-result-desc"></div>
+      <div class="pss-level-bar">
+        <div class="pss-level-seg" style="background:#34d399;border-radius:4px 0 0 4px;"></div>
+        <div class="pss-level-seg" style="background:#fbbf24;"></div>
+        <div class="pss-level-seg" style="background:#f87171;border-radius:0 4px 4px 0;"></div>
+      </div>
+      <div class="pss-level-labels" style="margin-bottom:20px;">
+        <span>낮음 (0-13)</span><span>보통 (14-26)</span><span>높음 (27+)</span>
+      </div>
+      <button class="btn btn-primary" onclick="closePSS()">확인하고 닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+// Claude API 키를 여기에 넣으세요
+const OPENAI_API_KEY = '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';
+
+// ===== 실제 토스 데이터 기반 컨텍스트 =====
+const USER_DATA = {
+  name: '지수',
+  month: '2025년 11월',
+  finance: {
+    totalIncome: 742900,
+    totalExpense: 1103100,
+    balance: -360200,
+    categories: {
+      '문화/여가': 508400,
+      '식비(배달)': 188400,
+      '교통': 66770,
+      '뷰티/미용': 45800,
+      '학식': 46700,
+      '외식': 15400,
+      '편의점': 8800,
+      '송금': 131892,
+      '기타': 91000
+    },
+    bigSpend: '놀유니버스 티켓 (337,700원 + 170,700원 = 508,400원)',
+    topDelivery: '요기요 71,400원 (11.26)',
+  },
+  health: { sleep: 5.7, stress: 13, exercise: '3/4일', commute: 2.3 },
+  goal: '정처기 자격증 (진도 65%)',
+  concern: '알바 그만둘까',
+};
+
+const SYSTEM_PROMPT = `당신은 LifeEdit AI입니다. ${USER_DATA.name}님의 실제 생활 데이터를 알고 있습니다.
+
+[실제 데이터]
+- 기간: ${USER_DATA.month}
+- 총 수입: ${USER_DATA.finance.totalIncome.toLocaleString()}원
+- 총 지출: ${USER_DATA.finance.totalExpense.toLocaleString()}원
+- 현재 적자: ${Math.abs(USER_DATA.finance.balance).toLocaleString()}원 적자
+- 가장 큰 지출: ${USER_DATA.finance.bigSpend}
+- 식비(배달) 총액: ${USER_DATA.finance.categories['식비(배달)'].toLocaleString()}원
+- 교통비: ${USER_DATA.finance.categories['교통'].toLocaleString()}원
+- 평균 수면: ${USER_DATA.health.sleep}시간 (부족)
+- 스트레스: ${USER_DATA.health.stress}점/20점 (높음)
+- 운동: ${USER_DATA.health.exercise}
+- 일 평균 통근: ${USER_DATA.health.commute}시간
+- 현재 목표: ${USER_DATA.goal}
+- 주요 고민: ${USER_DATA.concern}
+
+이 데이터를 실제로 알고 있는 것처럼, 공감하며 구체적인 수치를 언급해서 조언해주세요.
+짧고 친근하게 답변하되, 실제 데이터 수치를 자연스럽게 언급하세요.
+한국어로 답변하세요.`;
+
+// ===== STATE =====
+let selectedWorry = '알바 그만둘까';
+let chatHistory = [];
+let currentTab = 'home';
+
+// ===== AUTH =====
+function getPins(wrapId) {
+  return [...document.querySelectorAll(`#${wrapId} .pin-input`)].map(i => i.value).join('');
+}
+
+function setupPinInputs(wrapId) {
+  const inputs = [...document.querySelectorAll(`#${wrapId} .pin-input`)];
+  inputs.forEach((input, idx) => {
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '').slice(-1);
+      if (input.value && idx < inputs.length - 1) inputs[idx + 1].focus();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value && idx > 0) inputs[idx - 1].focus();
+    });
+  });
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('auth-login-form').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('auth-signup-form').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('auth-tab-login').style.background = isLogin ? 'var(--accent)' : 'transparent';
+  document.getElementById('auth-tab-login').style.color = isLogin ? '#fff' : 'var(--text3)';
+  document.getElementById('auth-tab-signup').style.background = isLogin ? 'transparent' : 'var(--accent)';
+  document.getElementById('auth-tab-signup').style.color = isLogin ? 'var(--text3)' : '#fff';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('signup-error').textContent = '';
+}
+
+function showAuthError(id, msg) {
+  document.getElementById(id).textContent = msg;
+  // PIN 흔들기
+  const wrap = id.includes('login') ? 'login-pin-wrap' : 'signup-pin-wrap';
+  document.querySelectorAll(`#${wrap} .pin-input`).forEach(i => {
+    i.classList.add('error');
+    setTimeout(() => i.classList.remove('error'), 400);
+    i.value = '';
+  });
+  document.querySelector(`#${wrap} .pin-input`).focus();
+}
+
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  const pin = getPins('login-pin-wrap');
+  if (!name) { document.getElementById('login-error').textContent = '닉네임을 입력해주세요'; return; }
+  if (pin.length < 4) { document.getElementById('login-error').textContent = 'PIN 4자리를 입력해주세요'; return; }
+
+  const saved = JSON.parse(localStorage.getItem('lifeedit_users') || '{}');
+  if (!saved[name]) { showAuthError('login-error', '등록된 닉네임이 없어요. 회원가입 해주세요!'); return; }
+  if (saved[name].pin !== pin) { showAuthError('login-error', 'PIN이 틀렸어요 🔒'); return; }
+
+  enterApp(name);
+}
+
+function doSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const pin = getPins('signup-pin-wrap');
+  const pinConfirm = getPins('signup-pin-confirm-wrap');
+  if (!name) { document.getElementById('signup-error').textContent = '닉네임을 입력해주세요'; return; }
+  if (pin.length < 4) { document.getElementById('signup-error').textContent = 'PIN 4자리를 입력해주세요'; return; }
+  if (pin !== pinConfirm) { showAuthError('signup-error', 'PIN이 일치하지 않아요'); return; }
+
+  const saved = JSON.parse(localStorage.getItem('lifeedit_users') || '{}');
+  if (saved[name]) { document.getElementById('signup-error').textContent = '이미 있는 닉네임이에요'; return; }
+
+  saved[name] = { pin };
+  localStorage.setItem('lifeedit_users', JSON.stringify(saved));
+  localStorage.setItem('lifeedit_current', name);
+  enterApp(name);
+}
+
+function enterApp(name) {
+  localStorage.setItem('lifeedit_current', name);
+  document.getElementById('greeting-name').textContent = `안녕하세요, ${name}님 👋`;
+  document.getElementById('profile-name-text').textContent = name;
+  document.getElementById('profile-avatar-text').textContent = name[0];
+  USER_DATA.name = name;
+
+  document.getElementById('screen-onboarding').classList.remove('active');
+  document.getElementById('tab-bar').style.display = 'flex';
+  switchTab('home');
+  renderSimTags();
+}
+
+function confirmDeleteAccount() {
+  const overlay = document.getElementById('delete-overlay');
+  overlay.style.display = 'flex';
+  document.querySelectorAll('#delete-pin-wrap .pin-input').forEach(i => i.value = '');
+  document.getElementById('delete-error').textContent = '';
+  setupPinInputs('delete-pin-wrap');
+  document.querySelector('#delete-pin-wrap .pin-input').focus();
+}
+
+function closeDeleteModal() {
+  document.getElementById('delete-overlay').style.display = 'none';
+}
+
+function doDeleteAccount() {
+  const pin = getPins('delete-pin-wrap');
+  const current = localStorage.getItem('lifeedit_current');
+  const saved = JSON.parse(localStorage.getItem('lifeedit_users') || '{}');
+
+  if (pin.length < 4) { document.getElementById('delete-error').textContent = 'PIN 4자리를 입력해주세요'; return; }
+  if (!saved[current] || saved[current].pin !== pin) {
+    document.getElementById('delete-error').textContent = 'PIN이 틀렸어요 🔒';
+    document.querySelectorAll('#delete-pin-wrap .pin-input').forEach(i => { i.classList.add('error'); setTimeout(() => i.classList.remove('error'), 400); i.value = ''; });
+    document.querySelector('#delete-pin-wrap .pin-input').focus();
+    return;
+  }
+
+  // 계정 삭제
+  delete saved[current];
+  localStorage.setItem('lifeedit_users', JSON.stringify(saved));
+  localStorage.removeItem('lifeedit_current');
+
+  closeDeleteModal();
+  doLogout();
+}
+
+function doLogout() {
+  localStorage.removeItem('lifeedit_current');
+  // 화면 초기화
+  document.getElementById('tab-bar').style.display = 'none';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-onboarding').classList.add('active');
+  // 입력창 비우기
+  document.getElementById('login-name').value = '';
+  document.querySelectorAll('#login-pin-wrap .pin-input').forEach(i => i.value = '');
+  document.getElementById('login-error').textContent = '';
+  switchAuthTab('login');
+  chatHistory = [];
+}
+
+function selectChip(el) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedWorry = el.textContent;
+}
+
+async function startApp() { /* legacy no-op */ }
+
+// ===== TAB SWITCH =====
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  if (tab === 'calendar') renderCalendar();
+}
+
+// ===== SIMULATION =====
+const SIM_PAIRS = [
+  { emoji: '✋', topic: '알바', a: '알바 그만두기', b: '알바 계속하기' },
+  { emoji: '🏠', topic: '자취', a: '자취 시작하기', b: '자취 안 하기' },
+  { emoji: '📚', topic: '휴학', a: '휴학하기', b: '계속 다니기' },
+  { emoji: '🔄', topic: '전과', a: '전과하기', b: '전과 안 하기' },
+  { emoji: '🏋️', topic: '다이어트', a: '다이어트 시작', b: '현재 유지' },
+  { emoji: '💰', topic: '저축', a: '지출 줄이기', b: '현재대로 쓰기' },
+  { emoji: '✏️', topic: '직접 입력', a: '', b: '' },
+];
+
+let selectedPair = null;
+
+function renderSimTags() {
+  const list = document.getElementById('sim-topic-list');
+  list.innerHTML = '';
+  SIM_PAIRS.forEach((pair, i) => {
+    const btn = document.createElement('button');
+    const isCustom = pair.topic === '직접 입력';
+    btn.style.cssText = `
+      width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid var(--border);
+      background:var(--surface);color:var(--text);
+      font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;
+      cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;
+      transition:all 0.15s;
+    `;
+    btn.innerHTML = `
+      <span style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:20px;">${pair.emoji}</span>
+        <span>${pair.topic}</span>
+      </span>
+      <span style="font-size:12px;color:var(--text3);">${isCustom ? '직접 쓰기 ✏️' : `${pair.a} vs ${pair.b}`}</span>
+    `;
+    btn.onclick = () => selectSimPair(i);
+    list.appendChild(btn);
+  });
+}
+
+function selectSimPair(i) {
+  const pair = SIM_PAIRS[i];
+  selectedPair = pair;
+  const isCustom = pair.topic === '직접 입력';
+
+  document.getElementById('sim-topic-list').style.display = 'none';
+  document.getElementById('sim-result').classList.add('hidden');
+
+  if (isCustom) {
+    document.getElementById('sim-custom-wrap').style.display = 'block';
+    document.getElementById('sim-vs-card').style.display = 'none';
+    document.getElementById('custom-a').value = '';
+    document.getElementById('custom-b').value = '';
+  } else {
+    document.getElementById('sim-custom-wrap').style.display = 'none';
+    document.getElementById('sim-vs-card').style.display = 'block';
+    document.getElementById('vs-text-a').textContent = pair.a;
+    document.getElementById('vs-text-b').textContent = pair.b;
+  }
+}
+
+function resetSimTopic() {
+  selectedPair = null;
+  document.getElementById('sim-topic-list').style.display = 'flex';
+  document.getElementById('sim-topic-list').style.flexDirection = 'column';
+  document.getElementById('sim-vs-card').style.display = 'none';
+  document.getElementById('sim-custom-wrap').style.display = 'none';
+  document.getElementById('sim-result').classList.add('hidden');
+}
+
+function selectChoice(choice) { /* legacy no-op */ }
+
+async function runSimulation() {
+  let choiceA, choiceB;
+
+  if (!selectedPair) {
+    alert('먼저 주제를 선택해주세요!'); return;
+  }
+  if (selectedPair.topic === '직접 입력') {
+    choiceA = document.getElementById('custom-a').value.trim();
+    choiceB = document.getElementById('custom-b').value.trim();
+    if (!choiceA || !choiceB) { alert('두 선택지를 모두 입력해주세요!'); return; }
+  } else {
+    choiceA = selectedPair.a;
+    choiceB = selectedPair.b;
+  }
+
+  document.getElementById('sim-loading').classList.remove('hidden');
+  document.getElementById('sim-result').classList.add('hidden');
+
+  const ths = document.querySelectorAll('.compare-table th');
+  if (ths[1]) ths[1].textContent = choiceA;
+  if (ths[2]) ths[2].textContent = choiceB;
+
+  const prompt = `${USER_DATA.name}님의 실제 데이터를 바탕으로, "${choiceA}" vs "${choiceB}" 선택을 비교 분석해줘. 실제 수치(적자 금액, 배달비 등)를 언급하면서 2-3문장으로 핵심 조언만 공감하는 어조로.`;
+
+  try {
+    const result = await callClaude(prompt);
+    document.getElementById('ai-result-text').textContent = result;
+  } catch(e) {
+    document.getElementById('ai-result-text').textContent =
+      `이번 달 ${Math.abs(USER_DATA.finance.balance).toLocaleString()}원 적자 상황에서 "${choiceA}" vs "${choiceB}" 고민, 쉽지 않죠. 실제 수치를 보면 지금이 집중할 타이밍일 수 있어요. 배달비를 줄이면 수입 변화를 어느 정도 보완할 수 있을 것 같아요.`;
+  }
+
+  await sleep(500);
+  document.getElementById('sim-loading').classList.add('hidden');
+  document.getElementById('sim-result').classList.remove('hidden');
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', () => {
+  // PIN 입력 자동 포커스 이동 설정
+  setupPinInputs('login-pin-wrap');
+  setupPinInputs('signup-pin-wrap');
+  setupPinInputs('signup-pin-confirm-wrap');
+
+  // 이미 로그인된 계정 있으면 바로 진입
+  const current = localStorage.getItem('lifeedit_current');
+  if (current) {
+    enterApp(current);
+  } else {
+    // 로그인 화면 표시
+    document.getElementById('screen-onboarding').classList.add('active');
+  }
+});
+
+
+// ===== CHAT =====
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  input.value = '';
+  input.style.height = 'auto';
+  
+  // 사용자 메시지
+  appendMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  
+  // 타이핑 인디케이터
+  const typingId = appendTyping();
+  
+  try {
+    const reply = await callClaudeChat(chatHistory);
+    removeTyping(typingId);
+    appendMessage('ai', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    removeTyping(typingId);
+    console.error('Chat API error:', e);
+    appendMessage('ai', '오류: ' + (e.message || JSON.stringify(e)));
+  }
+  
+  scrollChatBottom();
+}
+
+function appendMessage(role, text) {
+  const messages = document.getElementById('chat-messages');
+  const now = new Date();
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div><div class="msg-time">${time}</div>`;
+  messages.appendChild(div);
+  scrollChatBottom();
+  return div;
+}
+
+function appendTyping() {
+  const messages = document.getElementById('chat-messages');
+  const id = 'typing-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = id;
+  div.innerHTML = `<div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  messages.appendChild(div);
+  scrollChatBottom();
+  return id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function scrollChatBottom() {
+  const messages = document.getElementById('chat-messages');
+  setTimeout(() => messages.scrollTop = messages.scrollHeight, 100);
+}
+
+// ===== AI API (Vercel 프록시) =====
+async function callClaude(userMessage) {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemPrompt: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userMessage }],
+      max_tokens: 500
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data.content;
+}
+
+async function callClaudeChat(history) {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemPrompt: SYSTEM_PROMPT,
+      messages: history,
+      max_tokens: 600
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data.content;
+}
+
+// ===== PSS 스트레스 검사 =====
+const PSS_QUESTIONS = [
+  { q: "예상치 못한 일이 일어나서 기분이 상했나요?", reverse: false },
+  { q: "중요한 일들을 통제할 수 없다는 느낌이 들었나요?", reverse: false },
+  { q: "긴장되거나 스트레스를 받는다고 느꼈나요?", reverse: false },
+  { q: "해야 할 일들을 성공적으로 처리했다는 자신감이 있었나요?", reverse: true },
+  { q: "삶에서 일어나는 중요한 변화들을 효과적으로 다루었나요?", reverse: true },
+  { q: "개인적인 문제들을 해결할 능력이 있다는 느낌이 들었나요?", reverse: true },
+  { q: "원하는 방식대로 일이 진행되고 있다고 느꼈나요?", reverse: true },
+  { q: "해야 할 일들이 너무 많아서 감당하기 어렵다고 느꼈나요?", reverse: false },
+  { q: "화가 나는 일들을 잘 통제할 수 있었나요?", reverse: true },
+  { q: "어려운 일들이 너무 많이 쌓여서 극복할 수 없다고 느꼈나요?", reverse: false },
+];
+const PSS_OPTS = ['전혀 없었다', '거의 없었다', '가끔 있었다', '자주 있었다', '매우 자주 있었다'];
+
+let pssAnswers = new Array(10).fill(-1);
+let pssCurrent = 0;
+
+function openPSS() {
+  pssCurrent = 0;
+  pssAnswers = new Array(10).fill(-1);
+  document.getElementById('pss-quiz-view').classList.remove('hidden');
+  document.getElementById('pss-result-view').classList.add('hidden');
+  renderPSSQ();
+  document.getElementById('pss-overlay').classList.add('open');
+}
+
+function closePSS() {
+  document.getElementById('pss-overlay').classList.remove('open');
+}
+
+function closePSSIfOutside(e) {
+  if (e.target === document.getElementById('pss-overlay')) closePSS();
+}
+
+function renderPSSQ() {
+  const q = PSS_QUESTIONS[pssCurrent];
+  document.getElementById('pss-q-num').textContent = `문항 ${pssCurrent+1} / ${PSS_QUESTIONS.length}`;
+  document.getElementById('pss-q-text').textContent = q.q;
+  document.getElementById('pss-prog').style.width = `${((pssCurrent+1)/PSS_QUESTIONS.length)*100}%`;
+  document.getElementById('pss-prev-btn').style.display = pssCurrent > 0 ? 'block' : 'none';
+  document.getElementById('pss-next-btn').textContent = pssCurrent === PSS_QUESTIONS.length-1 ? '결과 보기' : '다음';
+
+  const opts = document.getElementById('pss-opts');
+  opts.innerHTML = '';
+  PSS_OPTS.forEach((label, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'pss-opt' + (pssAnswers[pssCurrent] === i ? ' selected' : '');
+    btn.innerHTML = `<div class="pss-opt-badge">${i}</div>${label}`;
+    btn.onclick = () => {
+      pssAnswers[pssCurrent] = i;
+      document.querySelectorAll('.pss-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    opts.appendChild(btn);
+  });
+}
+
+function pssNav(dir) {
+  if (dir === 1) {
+    if (pssAnswers[pssCurrent] === -1) {
+      // 선택 안 했으면 흔들기
+      document.getElementById('pss-opts').style.animation = 'none';
+      setTimeout(() => { document.getElementById('pss-opts').style.animation = ''; }, 10);
+      return;
+    }
+    if (pssCurrent === PSS_QUESTIONS.length - 1) {
+      showPSSResult(); return;
+    }
+    pssCurrent++;
+  } else {
+    if (pssCurrent > 0) pssCurrent--;
+  }
+  renderPSSQ();
+}
+
+function showPSSResult() {
+  let total = 0;
+  pssAnswers.forEach((ans, i) => {
+    if (PSS_QUESTIONS[i].reverse) total += (4 - ans);
+    else total += ans;
+  });
+
+  document.getElementById('pss-quiz-view').classList.add('hidden');
+  document.getElementById('pss-result-view').classList.remove('hidden');
+  document.getElementById('pss-final-score').textContent = total;
+
+  // 링 애니메이션
+  const arc = document.getElementById('pss-ring-arc');
+  const pct = total / 40;
+  const offset = 314 - (314 * pct);
+  let color = '#34d399';
+  let title = '낮은 스트레스';
+  let desc = '현재 스트레스 수준이 양호해요. 지금의 생활 리듬을 잘 유지하고 있어요 😊';
+  if (total >= 14 && total <= 26) {
+    color = '#fbbf24'; title = '보통 스트레스';
+    desc = '적당한 스트레스 수준이에요. 수면과 휴식에 좀 더 신경 써보면 좋겠어요 🌙';
+  } else if (total >= 27) {
+    color = '#f87171'; title = '높은 스트레스';
+    desc = '스트레스가 상당히 높은 편이에요. 지금 처한 상황들이 많이 벅차게 느껴지는 거 이해해요. 잠깐 멈추고 나를 돌봐줄 시간이 필요해요 💙';
+  }
+
+  arc.style.stroke = color;
+  setTimeout(() => { arc.style.strokeDashoffset = offset; }, 50);
+
+  document.getElementById('pss-result-title').textContent = `${title} (${total}점)`;
+  document.getElementById('pss-result-desc').textContent = desc;
+
+  // 홈 카드 업데이트
+  const stressDisplay = document.getElementById('stress-display');
+  const stressLabel = document.getElementById('stress-label');
+  const taphint = document.querySelector('.pss-tap-hint');
+  if (stressDisplay) stressDisplay.textContent = `${total}점`;
+  if (stressLabel) {
+    let lvl = total < 14 ? '낮음 ✅' : total < 27 ? '보통 ⚠️' : '높음 🔴';
+    stressLabel.innerHTML = `스트레스 PSS <span style="color:${color};">${lvl}</span>`;
+  }
+  if (taphint) taphint.textContent = '탭하여 재검사 →';
+
+  // USER_DATA 업데이트
+  USER_DATA.health.stress = total;
+}
+
+// ===== CALENDAR =====
+let calDate = new Date(2025, 10, 1); // 2025년 11월
+let calSelectedDate = new Date(2025, 10, 7);
+let calConnected = false;
+
+const SAMPLE_EVENTS = {
+  '2025-11-03': [{ title: '정처기 필기 모의고사', time: '14:00', color: '#6366f1' }],
+  '2025-11-07': [{ title: '충북대 도서관 공부', time: '14:00~17:00', color: '#818cf8' }, { title: '요기요 배달', time: '저녁', color: '#f87171' }],
+  '2025-11-10': [{ title: '국가근로 입금 +372,900원', time: '09:00', color: '#34d399' }],
+  '2025-11-16': [{ title: '올리브영 주문', time: '온라인', color: '#f472b6' }],
+  '2025-11-24': [{ title: '놀유니버스 (SRT)', time: '09:30', color: '#f87171' }, { title: '놀유니버스 티켓 -337,700원', time: '현장', color: '#f87171' }],
+  '2025-11-26': [{ title: '요기요 -71,400원', time: '저녁', color: '#fbbf24' }],
+  '2025-11-28': [{ title: '정처기 진도 65% 달성', time: '오후', color: '#34d399' }],
+};
+const GOOGLE_EVENTS = {
+  '2025-11-05': [{ title: '팀 프로젝트 회의', time: '15:00', color: '#4285F4' }],
+  '2025-11-12': [{ title: '국가근로 근무', time: '10:00~14:00', color: '#34A853' }],
+  '2025-11-19': [{ title: '국가근로 근무', time: '10:00~14:00', color: '#34A853' }],
+  '2025-11-25': [{ title: '정처기 스터디', time: '13:00', color: '#EA4335' }],
+  '2025-11-30': [{ title: '기말 과제 마감', time: '23:59', color: '#FBBC04' }],
+};
+
+function getDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function renderCalendar() {
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  document.getElementById('cal-month-label').textContent = `${year}년 ${month+1}월`;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const today = new Date();
+  const allEvents = calConnected ? {...SAMPLE_EVENTS, ...GOOGLE_EVENTS} : SAMPLE_EVENTS;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  // 이전 달 날짜
+  const prevDays = new Date(year, month, 0).getDate();
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    cell.innerHTML = `<span class="cal-day">${prevDays - i}</span>`;
+    grid.appendChild(cell);
+  }
+
+  // 현재 달
+  for (let d = 1; d <= daysInMonth; d++) {
+    const cell = document.createElement('div');
+    const dateObj = new Date(year, month, d);
+    const key = getDateKey(dateObj);
+    const isToday = today.getFullYear()===year && today.getMonth()===month && today.getDate()===d;
+    const isSelected = calSelectedDate.getFullYear()===year && calSelectedDate.getMonth()===month && calSelectedDate.getDate()===d;
+    const hasEv = !!allEvents[key];
+
+    cell.className = 'cal-cell' + (isToday ? ' today' : '') + (hasEv ? ' has-event' : '');
+    if (isSelected && !isToday) cell.style.background = 'rgba(99,102,241,0.2)';
+    if (isSelected) cell.style.border = '1.5px solid var(--accent)';
+    cell.innerHTML = `<span class="cal-day" style="${d===0||dateObj.getDay()===0?'color:#f87171;':''}">${d}</span>`;
+    cell.onclick = () => { calSelectedDate = dateObj; renderCalendar(); renderDayEvents(); };
+    grid.appendChild(cell);
+  }
+
+  // 다음 달
+  const remaining = 42 - (firstDay + daysInMonth);
+  for (let d = 1; d <= remaining; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    cell.innerHTML = `<span class="cal-day">${d}</span>`;
+    grid.appendChild(cell);
+  }
+
+  renderDayEvents();
+}
+
+function renderDayEvents() {
+  const key = getDateKey(calSelectedDate);
+  const allEvents = calConnected ? {...SAMPLE_EVENTS, ...GOOGLE_EVENTS} : SAMPLE_EVENTS;
+  const events = allEvents[key] || [];
+  const label = document.getElementById('cal-selected-label');
+  const list = document.getElementById('cal-events-list');
+
+  const today = new Date();
+  const isToday = getDateKey(today) === key;
+  label.textContent = isToday ? '오늘의 일정' : `${calSelectedDate.getMonth()+1}월 ${calSelectedDate.getDate()}일 일정`;
+
+  if (events.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--text3);font-size:14px;">일정이 없어요</div>';
+  } else {
+    list.innerHTML = events.map(ev => `
+      <div class="cal-event-item">
+        <div class="cal-event-dot" style="background:${ev.color};"></div>
+        <div class="cal-event-info">
+          <div class="cal-event-title">${ev.title}</div>
+          <div class="cal-event-time">${ev.time}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function calNav(dir) {
+  calDate.setMonth(calDate.getMonth() + dir);
+  renderCalendar();
+}
+
+function connectCalendar() {
+  const banner = document.getElementById('cal-connect-banner');
+  const connBanner = document.getElementById('cal-connected-banner');
+  banner.innerHTML = '<div style="text-align:center;width:100%;font-size:13px;color:var(--text2);">🔄 구글 계정 연동 중...</div>';
+  setTimeout(() => {
+    calConnected = true;
+    banner.style.display = 'none';
+    connBanner.style.display = 'flex';
+    // 프로필의 캘린더 뱃지도 업데이트
+    renderCalendar();
+  }, 1500);
+}
+
+// 캘린더 탭 클릭 시 초기화 - switchTab 내부에서 처리
+
+// ===== UTILS =====
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+</script>
+</body>
+</html>
